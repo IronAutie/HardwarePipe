@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use HardwarePipe, please cite it as below."
+title: "HardwarePipe"
+abstract: "A hardware pipe from a serial console to a host computer's keyboard: characters go in one Seeed XIAO board's serial port and come out the other board as USB keystrokes, over a four-wire, four-phase handshake with no buffering on either board. Firmware for the XIAO ESP32-C6 and XIAO ESP32-S3, a host sender for strings and whole files, and the wiring document. Certified end to end on the bench, 2026-12-15."
+type: software
+version: "1.0.0"
+license: MIT
+repository-code: "https://github.com/IronAutie/HardwarePipe"
+authors:
+  - family-names: Fine
+    given-names: Andrew Jonathan
+    orcid: "https://orcid.org/0009-0001-2312-380X"
+    affiliation: "Independent Researcher in Computer Architecture"
+keywords:
+  - embedded systems
+  - ESP32-C6
+  - ESP32-S3
+  - USB HID keyboard
+  - serial communication
+  - four-phase handshake
