@@ -110,3 +110,29 @@ were proven unharmed.)
   (ttyACM0 on telesart), 115200 baud.
 - Sullivan on USB presents herself as a USB keyboard
   (vendor 2886) and has no serial voice in this sketch.
+
+## The auxiliary link: Keller to the DUT (2026-12-15)
+
+A second three-line handshake runs from Keller to a
+device under test running starstone (a third board, a
+C6 at first). Same courtesies as the pipe link: four
+phases a bit, most significant bit first, no timeouts.
+
+- Keller D2 (clock, out) to DUT D8 (clock, in)
+- Keller D3 (data, out) to DUT D10 (data, in)
+- DUT D9 (ack, out) to Keller D4 (ack, in)
+- Ground to ground
+
+The DUT keeps its own USB cable: it powers the board
+and carries its IDE JTAG. No jumper between Keller and
+the DUT.
+
+Out of band: a 0xA5 byte in Keller's serial input is
+captured and sent over this link instead of to
+Sullivan; the DUT branches on it to its breakpointed
+statement. The DUT answers 0x5A by raising its ack line
+outside any transfer as a reply-pending flag and
+placing the byte on the data line; Keller releases her
+data pin to an input and clocks the byte in over the
+same three wires, then writes it to her serial line
+for the host.
