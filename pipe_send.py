@@ -91,7 +91,7 @@ def load_payload(rest):
 
 
 def main(argv):
-    if "--help" in argv or "-h" in argv:
+    if len(argv) < 2 or "--help" in argv or "-h" in argv:
         print(USAGE)
         return 0
     pace_ms, rest = parse_args(argv)
