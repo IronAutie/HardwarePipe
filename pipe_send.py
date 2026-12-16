@@ -4,9 +4,20 @@
 #
 # Usage: python3 pipe_send.py "the string"
 #        python3 pipe_send.py --file path
+#        either form accepts --pace MS
 # Backslash escapes in the string are honored, so a
 # trailing \n sends the return as the last keystroke.
 # A file is sent as its raw bytes, escapes untouched.
+#
+# --pace MS sleeps that many milliseconds between bytes
+# as they are written. It paces the feed from the host
+# side only: the hardware pipe keeps its full potential
+# rate, and a run with no --pace, or --pace 0, is the
+# stream exactly as before. The knob exists because at
+# full rate a character was once seen dropped (the fox
+# read "dg" for "dog", 2026-12-15); a few milliseconds a
+# byte lets Sullivan finish typing each byte before the
+# next one reaches Keller.
 #
 # The port is opened, set raw on the live descriptor (a
 # setting made by a separate stty dies when stty closes
@@ -29,29 +40,50 @@ PORT = "/dev/ttyACM0"
 BOOT_WAIT_S = 5
 
 
-def load_payload(argv):
-    if len(argv) >= 3 and argv[1] == "--file":
-        with open(argv[2], "rb") as fh:
+def parse_args(argv):
+    pace_ms = 0
+    rest = []
+    i = 1
+    while i < len(argv):
+        if argv[i] == "--pace" and i + 1 < len(argv):
+            pace_ms = int(argv[i + 1])
+            i += 2
+        else:
+            rest.append(argv[i])
+            i += 1
+    return pace_ms, rest
+
+
+def load_payload(rest):
+    if len(rest) >= 2 and rest[0] == "--file":
+        with open(rest[1], "rb") as fh:
             return fh.read()
-    if len(argv) < 2:
+    if len(rest) < 1:
         return None
-    text = " ".join(argv[1:])
+    text = " ".join(rest)
     return text.encode("utf-8").decode("unicode_escape").encode("utf-8")
 
 
 def main(argv):
-    data = load_payload(argv)
+    pace_ms, rest = parse_args(argv)
+    data = load_payload(rest)
     if data is None:
-        print('usage: pipe_send.py "the string" | --file path',
+        print('usage: pipe_send.py "the string" | --file path [--pace MS]',
               file=sys.stderr)
         return 2
     f = os.open(PORT, os.O_RDWR)
     try:
         tty.setraw(f)
         time.sleep(BOOT_WAIT_S)
-        sent = 0
-        while sent < len(data):
-            sent += os.write(f, data[sent:])
+        if pace_ms > 0:
+            for i in range(len(data)):
+                os.write(f, data[i:i + 1])
+                if i + 1 < len(data):
+                    time.sleep(pace_ms / 1000.0)
+        else:
+            sent = 0
+            while sent < len(data):
+                sent += os.write(f, data[sent:])
         # Wait until the host queue has drained into Keller
         # before closing: closing early could drop whatever
         # the pipe has not yet taken, and at the stream's
