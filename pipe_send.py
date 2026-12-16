@@ -39,6 +39,32 @@ import tty
 PORT = "/dev/ttyACM0"
 BOOT_WAIT_S = 5
 
+USAGE = """usage: pipe_send.py "the string" [--pace MS]
+       pipe_send.py --file path [--pace MS]
+       pipe_send.py --help
+
+Send a string, or a whole file, to Keller over her serial
+port. Sullivan types what crosses into the focused window.
+
+  "the string"   text to send; backslash escapes are
+                 honored, so a trailing \\n sends the
+                 return as the last keystroke
+  --file path    send the file's raw bytes, escapes
+                 untouched
+  --pace MS      sleep MS milliseconds between bytes,
+                 host side only; omit, or 0, for the
+                 stream at full rate
+
+Opening the port resets Keller; the sender waits five
+seconds for her boot and for you to click into the
+window Sullivan should type into, then sends, and waits
+for the queue to drain into Keller before closing.
+
+Examples:
+  python3 pipe_send.py "xyzpdq\\n"
+  python3 pipe_send.py --file fox.txt
+  python3 pipe_send.py --file fox.txt --pace 5"""
+
 
 def parse_args(argv):
     pace_ms = 0
@@ -65,11 +91,15 @@ def load_payload(rest):
 
 
 def main(argv):
+    if "--help" in argv or "-h" in argv:
+        print(USAGE)
+        return 0
     pace_ms, rest = parse_args(argv)
     data = load_payload(rest)
     if data is None:
         print('usage: pipe_send.py "the string" | --file path [--pace MS]',
               file=sys.stderr)
+        print("try --help for the full usage message", file=sys.stderr)
         return 2
     f = os.open(PORT, os.O_RDWR)
     try:
