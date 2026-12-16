@@ -1,0 +1,95 @@
+# HardwarePipe wiring
+
+The link is four wires between the two boards, plus one
+strap on each board. All connections are board edge pads,
+named by their silkscreen D labels.
+
+## The link: Keller (ESP32-C6) to Sullivan (ESP32-S3)
+
+| Wire | Keller pad | Sullivan pad | Carries |
+|------|-----------|--------------|---------|
+| 1 | GND | GND | common ground (white) |
+| 2 | D8 | D8 | clock, Keller to Sullivan (white) |
+| 3 | D9 | D9 | acknowledge, Sullivan to Keller (red) |
+| 4 | D10 | D10 | data, Keller to Sullivan (color unrecorded) |
+
+Data and clock run Keller to Sullivan. The acknowledge
+runs the other way: Sullivan raises it to say the bit is
+taken. One bit crosses per four-phase cycle on these
+three lines, MSB first; a byte is complete when the
+eighth bit's cycle closes.
+
+```
+Keller (C6)                       Sullivan (S3)
+  D10  o----------------------------o  D10   data
+  D8   o----------------------------o  D8    clock
+  D9   o----------------------------o  D9    acknowledge
+  GND  o----------------------------o  GND
+```
+
+## Straps, one per board, both on the D1 convention
+
+Each board carries one logic strap, a short wire that
+ties its D1 pad to its own 3.3V pad. In both sketches D1
+is read through the internal pulldown, so the strap is
+the whole mechanism: wire in, the pin reads HIGH and the
+mode is on; wire out, the pin reads LOW and the board is
+in its ordinary mode. No other components.
+
+### Keller (ESP32-C6): the test strap
+
+- Wire: D1 pad to 3.3V-OUT pad. Counting pads from the
+  USB end, that is the second pad down the left edge to
+  the third pad down the right edge.
+- Read every pass through the loop.
+- HIGH (strap in): test mode. She bypasses the serial
+  input and streams 'a' through the production handshake
+  stage, a tenth of a second between bytes. A board
+  booted with the strap raised never opens the serial
+  port at all, which keeps the mode clear of the
+  debugger session it exists for.
+- LOW (strap out): serial duty. She takes characters
+  from the host on her serial port and echoes each one
+  back as its delivery receipt.
+- Her GPIOs are not 5V tolerant: the strap goes to
+  3.3V, never to the 5V rail.
+
+### Sullivan (ESP32-S3): the debug strap
+
+- Wire: D1 pad to her 3V3 pad. D1 is GPIO2 on this
+  board, clear of her USB lines (GPIO 19/20) and her
+  JTAG lines (GPIO 39-42).
+- Read on every byte, at the moment the byte is typed,
+  so the strap can be landed or pulled mid-stream and
+  the very next byte obeys it.
+- HIGH (strap in): witness mode. With each byte she
+  types three witness characters, the byte itself, and
+  the byte's value as two hex digits, so a received 'a'
+  arrives as kkka61.
+- LOW (strap out): production. The byte alone is typed,
+  nothing else.
+
+## Power
+
+Two arrangements, both proven:
+
+- Live-test arrangement: each board on its own USB
+  cable. Uploads are done with only the target board
+  cabled; the IDE reacts badly to two processors on USB.
+- Jumper arrangement: Keller powered from Sullivan over
+  a 5V-to-5V jumper, Keller's VBUS pad to Sullivan's 5V
+  pad, so Keller has no USB cable at all and Sullivan is
+  the only board on USB.
+
+The 5V jumper only ever moves on a dark bench: cables
+out first, everything dark, then the jumper. (Rule set
+2026-12-11, after pulling the live jumper shorted the
+5V rail to ground and reset the host laptop. The boards
+were proven unharmed.)
+
+## Host connections
+
+- Keller on USB presents her serial port to the host
+  (ttyACM0 on telesart), 115200 baud.
+- Sullivan on USB presents herself as a USB keyboard
+  (vendor 2886) and has no serial voice in this sketch.
