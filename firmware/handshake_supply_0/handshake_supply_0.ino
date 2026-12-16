@@ -70,22 +70,27 @@
 // same evening, after the bit form spent a night not
 // landing: a knock is a LEVEL, not a byte. The line out
 // of Keller's D2 lands on the DUT's D8; Keller raises it
-// and holds it, and the DUT's whole receiver is one poll
-// of that line. The return road stays reserved: the
-// DUT's D9 lands on Keller's D4, where a raised level
+// for the length of one pulse, and the DUT's whole
+// receiver is one poll of that line. The return road
+// stays reserved: the DUT's D9 lands on Keller's D4, where a raised level
 // will be the DUT's testimony, a strap answering a strap.
 //
 // Out of band (Andrew's protocol, 2026-12-15): one byte
 // value is reserved out of the serial stream. A 0xA5
 // arriving on the serial line is not text for Sullivan:
-// Keller captures it and raises the knock line to the
+// Keller captures it and pulses the knock line to the
 // DUT, where the standing level raises the branch to
 // the breakpointed statement, just-in-time debugging.
+// The pulse is the release as well as the knock: a
+// tenth of a second high, then the line falls and rests
+// again, so nothing stands open waiting to be cleared.
 // No receipt echo is written for the 0xA5: the DUT's
 // halt, and in a later layer its reply strap, are the
-// receipt. The release of the knock line likewise
-// belongs to a later layer; at this layer the knock,
-// once raised, stands.
+// receipt. The pulse's one price, named plainly: a DUT
+// halted or busy through the whole tenth of a second
+// misses the knock, where a standing level could not
+// be missed. The DUT of this design runs free awaiting
+// the knock, so the trade is Andrew's, and he made it.
 //
 // Wiring: data D10 to D10, clock D8 to D8, ack D9 to D9;
 // grounds joined; 5V to 5V, so one USB cable powers the
@@ -135,6 +140,12 @@ static const unsigned long TEST_PAUSE_MS = 100;
 // and the lamp flashes every FLASH_MS while it runs.
 static const unsigned long HALT_MS  = 500;
 static const unsigned long FLASH_MS = 150;
+
+// The knock pulse: how long Keller holds the D2 line
+// high to starstone's D8 for one knock. A tenth of a
+// second, the bench's own motif: an eternity to a
+// polling loop, a blink a meter can catch.
+static const unsigned long KNOCK_PULSE_MS = 100;
 
 // Wait for an ack line to reach the wanted level. There
 // is no timeout and no way out but the level arriving; a
@@ -256,11 +267,13 @@ void loop() {
     if (c == OOB_TO_DUT) {
       // Capture (strap edition, Andrew 2026-12-15): the
       // out-of-band byte is not text and no byte crosses.
-      // Keller raises the knock line to starstone's D8
-      // and holds it: a level, not a transfer, nothing
-      // clocked and nothing waited on. No receipt is
-      // echoed; the release is a later layer.
+      // Keller pulses the knock line to starstone's D8:
+      // high for KNOCK_PULSE_MS, then low and resting.
+      // The pulse is its own release. No receipt is
+      // echoed.
       digitalWrite(AUX_CLOCK_PIN, HIGH);
+      delay(KNOCK_PULSE_MS);
+      digitalWrite(AUX_CLOCK_PIN, LOW);
     } else {
       sendByteOn(DATA_PIN, CLOCK_PIN, ACK_PIN, c);
       Serial.write(c);                  // receipt: she took it
