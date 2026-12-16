@@ -33,12 +33,15 @@
 // electronic pace it would be a blur inside the phases.
 //
 // The lamp is held lit for a minimum of LAMP_HOLD_MS on
-// every character (Andrew, 2026-12-11): at full electronic
-// pace the write alone lights it for a few milliseconds,
-// too brief to witness, so the hold makes each receipt
-// visible to a human eye and paces the stream to about
-// ten characters a second. It is a trust instrument, to be
-// removed when the protocol has earned its trust.
+// every character typed in debug mode, strap raised
+// (Andrew, 2026-12-11; rate rule, 2026-12-15): at full
+// electronic pace the write alone lights it for a few
+// milliseconds, too brief to witness, so the hold makes
+// each receipt visible to a human eye and paces the
+// stream to about ten characters a second. It is a trust
+// instrument, and it belongs to debug mode: with the
+// strap down there is no hold, and the stream runs at
+// the maximum rate the keyboard channel carries.
 //
 // Synchronization is structural, as designed: one writer
 // per line, both lines down as the agreed zero, and the
@@ -62,8 +65,11 @@
 // keyboard for the nights when no debugger will stay up.
 // A byte that reads 00 convicts the data line in place; a
 // byte that reads 61 acquits the value and convicts the
-// raw write instead. While the strap is down, only the
-// byte itself is typed: ordinary characters, no witnesses.
+// raw write instead. The raised strap also selects the
+// debugging rate: the trust hold paces the stream. While
+// the strap is down, only the byte itself is typed, at
+// the maximum rate: ordinary characters, no witnesses,
+// no hold. One wire, both duties: testimony and pace.
 // D1 is the test strap on both boards of the pair, by the
 // same convention as Keller's.
 //
@@ -91,8 +97,9 @@ static const int LED_PIN = 21;          // GPIO21, active low
 // strap reads as ordinary output.
 static const int STRAP_PIN = D1;        // in: debug select
 
-// The trust hold: the lamp stays lit at least this long
-// per character, so every receipt can be witnessed.
+// The trust hold: in debug mode the lamp stays lit at
+// least this long per character, so every receipt can be
+// witnessed. It paces debug mode only.
 static const unsigned long LAMP_HOLD_MS = 100;
 
 static volatile uint8_t shiftReg = 0;   // the byte so far
@@ -163,7 +170,9 @@ void loop() {
       Keyboard.write(HEXDIGITS[(c >> 4) & 0xF]);
       Keyboard.write(HEXDIGITS[c & 0xF]);
     }
-    delay(LAMP_HOLD_MS);                // the trust hold
+    if (debug) {
+      delay(LAMP_HOLD_MS);              // the trust hold, debug rate
+    }
     digitalWrite(LED_PIN, HIGH);        // dark: waiting
   }
 }

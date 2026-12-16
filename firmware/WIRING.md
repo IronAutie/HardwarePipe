@@ -62,12 +62,16 @@ in its ordinary mode. No other components.
 - Read on every byte, at the moment the byte is typed,
   so the strap can be landed or pulled mid-stream and
   the very next byte obeys it.
-- HIGH (strap in): witness mode. With each byte she
-  types three witness characters, the byte itself, and
-  the byte's value as two hex digits, so a received 'a'
-  arrives as kkka61.
-- LOW (strap out): production. The byte alone is typed,
-  nothing else.
+- HIGH (strap in): witness mode, at the debugging rate.
+  With each byte she types three witness characters, the
+  byte itself, and the byte's value as two hex digits, so
+  a received 'a' arrives as kkka61; and the 100 ms trust
+  hold paces the stream to about ten characters a second,
+  so every receipt can be witnessed.
+- LOW (strap out): production, at full rate. The byte
+  alone is typed, nothing else, and no hold: the stream
+  runs at the maximum rate the keyboard channel carries.
+  The one wire carries both duties, testimony and pace.
 
 ## Power
 
