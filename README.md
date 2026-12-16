@@ -30,7 +30,7 @@ the flow control.
 
 ## Host side
 
-`keller_send.py` sends a string, or a whole file with
+`pipe_send.py` sends a string, or a whole file with
 `--file`, to Keller's port. It sets the port raw on the
 live descriptor, waits out Keller's boot reset, writes
 once, and drains before closing, so nothing written has

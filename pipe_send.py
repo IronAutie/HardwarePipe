@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# keller_send.py: send a string to Keller over her serial
+# pipe_send.py: send a string to Keller over her serial
 # port, for the Keller/Sullivan hardware pipe.
 #
-# Usage: python3 keller_send.py "the string"
-#        python3 keller_send.py --file path
+# Usage: python3 pipe_send.py "the string"
+#        python3 pipe_send.py --file path
 # Backslash escapes in the string are honored, so a
 # trailing \n sends the return as the last keystroke.
 # A file is sent as its raw bytes, escapes untouched.
@@ -42,7 +42,7 @@ def load_payload(argv):
 def main(argv):
     data = load_payload(argv)
     if data is None:
-        print('usage: keller_send.py "the string" | --file path',
+        print('usage: pipe_send.py "the string" | --file path',
               file=sys.stderr)
         return 2
     f = os.open(PORT, os.O_RDWR)
