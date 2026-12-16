@@ -63,31 +63,29 @@
 // lamp and the far end are the witnesses.
 //
 // The auxiliary link (Andrew's design, 2026-12-15): a
-// second three-line handshake, on Keller's spare pads,
-// to a device under test running starstone. Clock on D2
-// and data on D3, both outputs, land on the DUT's D8 and
-// D10; the DUT's ack leaves its D9 and lands on Keller's
-// D4, an input. The courtesies are the Sullivan link's:
-// four phases a bit, most significant bit first, the
-// handshake itself the flow control. Keller drives both
-// links; Sullivan and the DUT never share a wire.
+// second link, on Keller's spare pads, to a device under
+// test running starstone. Its first form was a second
+// three-line bit handshake, clock on D2, data on D3, the
+// DUT's ack returning on D4. Andrew simplified it the
+// same evening, after the bit form spent a night not
+// landing: a knock is a LEVEL, not a byte. The line out
+// of Keller's D2 lands on the DUT's D8; Keller raises it
+// and holds it, and the DUT's whole receiver is one poll
+// of that line. The return road stays reserved: the
+// DUT's D9 lands on Keller's D4, where a raised level
+// will be the DUT's testimony, a strap answering a strap.
 //
 // Out of band (Andrew's protocol, 2026-12-15): one byte
 // value is reserved out of the serial stream. A 0xA5
 // arriving on the serial line is not text for Sullivan:
-// Keller captures it and transmits it over the auxiliary
-// handshake to the DUT, where it raises the branch to
+// Keller captures it and raises the knock line to the
+// DUT, where the standing level raises the branch to
 // the breakpointed statement, just-in-time debugging.
-// The DUT answers 0x5A: it raises the auxiliary ack line
-// outside any transfer as a reply-pending flag and
-// places its byte on the data line, and Keller, on
-// seeing the flag, releases her data pin to an input and
-// clocks the byte in over the same three wires, roles on
-// the data line exchanged for the one transfer. A
-// received 0x5A is captured and written to the serial
-// line, the DUT's answer delivered to the host. No
-// receipt echo is written for the 0xA5 itself: the 0x5A
-// is its receipt, with content.
+// No receipt echo is written for the 0xA5: the DUT's
+// halt, and in a later layer its reply strap, are the
+// receipt. The release of the knock line likewise
+// belongs to a later layer; at this layer the knock,
+// once raised, stands.
 //
 // Wiring: data D10 to D10, clock D8 to D8, ack D9 to D9;
 // grounds joined; 5V to 5V, so one USB cable powers the
@@ -256,11 +254,13 @@ void loop() {
     uint8_t c = (uint8_t)Serial.read();
     digitalWrite(LED_PIN, LOW);         // lit: handing across
     if (c == OOB_TO_DUT) {
-      // Capture: the out-of-band byte is not text. It
-      // crosses the auxiliary handshake to the DUT, and
-      // no receipt is echoed: the DUT's 0x5A is the
-      // receipt for this one.
-      sendByteOn(AUX_DATA_PIN, AUX_CLOCK_PIN, AUX_ACK_PIN, c);
+      // Capture (strap edition, Andrew 2026-12-15): the
+      // out-of-band byte is not text and no byte crosses.
+      // Keller raises the knock line to starstone's D8
+      // and holds it: a level, not a transfer, nothing
+      // clocked and nothing waited on. No receipt is
+      // echoed; the release is a later layer.
+      digitalWrite(AUX_CLOCK_PIN, HIGH);
     } else {
       sendByteOn(DATA_PIN, CLOCK_PIN, ACK_PIN, c);
       Serial.write(c);                  // receipt: she took it
