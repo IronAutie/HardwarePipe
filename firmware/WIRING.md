@@ -27,14 +27,16 @@ Keller (C6)                       Sullivan (S3)
   GND  o----------------------------o  GND
 ```
 
-## Straps, one per board, both on the D1 convention
+## Straps, on the D1 convention and one addition
 
-Each board carries one logic strap, a short wire that
-ties its D1 pad to its own 3.3V pad. In both sketches D1
+Keller carries one logic strap and Sullivan carries
+two. Each strap is a short wire that ties a D pad to the
+board's own 3.3V pad. In the sketches each strapped pin
 is read through the internal pulldown, so the strap is
 the whole mechanism: wire in, the pin reads HIGH and the
 mode is on; wire out, the pin reads LOW and the board is
-in its ordinary mode. No other components.
+in its ordinary mode. No other components. Each wire
+carries one duty only.
 
 ### Keller (ESP32-C6): the test strap
 
@@ -54,7 +56,7 @@ in its ordinary mode. No other components.
 - Her GPIOs are not 5V tolerant: the strap goes to
   3.3V, never to the 5V rail.
 
-### Sullivan (ESP32-S3): the debug strap
+### Sullivan (ESP32-S3): the debug strap, D1
 
 - Wire: D1 pad to her 3V3 pad. D1 is GPIO2 on this
   board, clear of her USB lines (GPIO 19/20) and her
@@ -62,16 +64,27 @@ in its ordinary mode. No other components.
 - Read on every byte, at the moment the byte is typed,
   so the strap can be landed or pulled mid-stream and
   the very next byte obeys it.
-- HIGH (strap in): witness mode, at the debugging rate.
-  With each byte she types three witness characters, the
-  byte itself, and the byte's value as two hex digits, so
-  a received 'a' arrives as kkka61; and the 100 ms trust
-  hold paces the stream to about ten characters a second,
-  so every receipt can be witnessed.
-- LOW (strap out): production, at full rate. The byte
-  alone is typed, nothing else, and no hold: the stream
-  runs at the maximum rate the keyboard channel carries.
-  The one wire carries both duties, testimony and pace.
+- HIGH (strap in): witness mode. With each byte she
+  types three witness characters, the byte itself, and
+  the byte's value as two hex digits, so a received 'a'
+  arrives as kkka61.
+- LOW (strap out): production output. The byte alone is
+  typed, nothing else.
+- The witness strap says nothing about pace; that is
+  the pace strap's wire, below.
+
+### Sullivan (ESP32-S3): the pace strap, D0
+
+- Wire: D0 pad to her 3V3 pad. D0 is the first pad on
+  her left edge, beside the USB end (GPIO1), a plain
+  input clear of the USB lines, the JTAG lines, and the
+  strapping pins; D2 stays avoided.
+- Read on every byte, with the witness strap.
+- HIGH (strap in): the debugging rate. The 100 ms trust
+  hold paces the stream to about ten characters a
+  second, so every receipt can be witnessed.
+- LOW (strap out): full rate. No hold; the stream runs
+  at the maximum rate the keyboard channel carries.
 
 ## Power
 

@@ -21,12 +21,14 @@ the flow control.
   through the production handshake stage with no serial
   port opened.
 - Sullivan (XIAO ESP32-S3) runs `handshake_echo_0`:
-  handshake in, USB HID keyboard out. A strap on D1
-  selects her witness mode: strap high, she types three
-  witness characters and the byte's two hex digits with
-  each byte; strap low, the byte alone. Her lamp holds
-  100 ms per character, a trust hold that stays until
-  the protocol earns its removal.
+  handshake in, USB HID keyboard out. She carries two
+  straps. A strap on D1 selects her witness mode: strap
+  high, she types three witness characters and the byte's
+  two hex digits with each byte; strap low, the byte
+  alone. A second strap on D0 selects her pace: strap
+  in, the lamp's 100 ms trust hold paces the stream to
+  the debugging rate; strap out, no hold, and the stream
+  runs at the maximum rate the keyboard channel carries.
 
 ## Host side
 

@@ -33,15 +33,16 @@
 // electronic pace it would be a blur inside the phases.
 //
 // The lamp is held lit for a minimum of LAMP_HOLD_MS on
-// every character typed in debug mode, strap raised
-// (Andrew, 2026-12-11; rate rule, 2026-12-15): at full
+// every character typed while the pace strap is in
+// (Andrew, 2026-12-11; pace strap, 2026-12-15): at full
 // electronic pace the write alone lights it for a few
 // milliseconds, too brief to witness, so the hold makes
 // each receipt visible to a human eye and paces the
 // stream to about ten characters a second. It is a trust
-// instrument, and it belongs to debug mode: with the
-// strap down there is no hold, and the stream runs at
-// the maximum rate the keyboard channel carries.
+// instrument, governed by its own wire: pace strap in,
+// the hold and the debugging rate; pace strap out, no
+// hold, and the stream runs at the maximum rate the
+// keyboard channel carries.
 //
 // Synchronization is structural, as designed: one writer
 // per line, both lines down as the agreed zero, and the
@@ -65,13 +66,21 @@
 // keyboard for the nights when no debugger will stay up.
 // A byte that reads 00 convicts the data line in place; a
 // byte that reads 61 acquits the value and convicts the
-// raw write instead. The raised strap also selects the
-// debugging rate: the trust hold paces the stream. While
-// the strap is down, only the byte itself is typed, at
-// the maximum rate: ordinary characters, no witnesses,
-// no hold. One wire, both duties: testimony and pace.
+// raw write instead. While the strap is down, only the
+// byte itself is typed: ordinary characters, no witnesses.
 // D1 is the test strap on both boards of the pair, by the
 // same convention as Keller's.
+//
+// The pace strap (Andrew's design, 2026-12-15): a second
+// wire, D0 tied to 3V3, pace only. Read on every byte.
+// In, the trust hold applies and the stream runs at the
+// debugging rate; out, no hold, and the stream runs at
+// the maximum rate. It shares no duty with the witness
+// strap: D1 testifies, D0 paces, and either can be landed
+// or pulled without moving the other's meaning. D0 is
+// the first pad on the left edge, beside the USB end,
+// and a plain input, clear of the USB lines, the JTAG
+// lines, and the strapping pins; D2 stays avoided.
 //
 // Board selection is the Plus's own entry, XIAO_ESP32S3_PLUS,
 // with Flash Size "16MB" and PSRAM "OPI PSRAM". USB Mode must
@@ -97,9 +106,15 @@ static const int LED_PIN = 21;          // GPIO21, active low
 // strap reads as ordinary output.
 static const int STRAP_PIN = D1;        // in: debug select
 
-// The trust hold: in debug mode the lamp stays lit at
-// least this long per character, so every receipt can be
-// witnessed. It paces debug mode only.
+// The pace strap: D0 tied to 3V3 raises the trust hold,
+// read on every byte through the pulldown, so an absent
+// strap reads as full rate.
+static const int PACE_PIN  = D0;        // in: pace select
+
+// The trust hold: while the pace strap is in, the lamp
+// stays lit at least this long per character, so every
+// receipt can be witnessed. It paces the stream only
+// then; out, the stream runs free.
 static const unsigned long LAMP_HOLD_MS = 100;
 
 static volatile uint8_t shiftReg = 0;   // the byte so far
@@ -114,6 +129,7 @@ void setup() {
   pinMode(ACK_PIN, OUTPUT);
   digitalWrite(ACK_PIN, LOW);           // nothing taken yet
   pinMode(STRAP_PIN, INPUT_PULLDOWN);   // absent strap reads LOW
+  pinMode(PACE_PIN, INPUT_PULLDOWN);    // absent strap reads LOW
 
   // Present this board to the host as a USB keyboard.
   Keyboard.begin();
@@ -170,8 +186,8 @@ void loop() {
       Keyboard.write(HEXDIGITS[(c >> 4) & 0xF]);
       Keyboard.write(HEXDIGITS[c & 0xF]);
     }
-    if (debug) {
-      delay(LAMP_HOLD_MS);              // the trust hold, debug rate
+    if (digitalRead(PACE_PIN) == HIGH) {
+      delay(LAMP_HOLD_MS);              // the trust hold, debugging rate
     }
     digitalWrite(LED_PIN, HIGH);        // dark: waiting
   }
