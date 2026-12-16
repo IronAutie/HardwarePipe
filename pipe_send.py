@@ -39,8 +39,8 @@ import tty
 PORT = "/dev/ttyACM0"
 BOOT_WAIT_S = 5
 
-USAGE = """usage: pipe_send.py "the string" [--pace MS]
-       pipe_send.py --file path [--pace MS]
+USAGE = """usage: pipe_send.py "the string" [--pace MS] [--port PATH]
+       pipe_send.py --file path [--pace MS] [--port PATH]
        pipe_send.py --help
 
 Send a string, or a whole file, to Keller over her serial
@@ -54,6 +54,10 @@ port. Sullivan types what crosses into the focused window.
   --pace MS      sleep MS milliseconds between bytes,
                  host side only; omit, or 0, for the
                  stream at full rate
+  --port PATH    Keller's serial port; default
+                 /dev/ttyACM0. With several boards
+                 cabled the numbers shuffle: check
+                 ls /dev/ttyACM* and name hers here.
 
 Opening the port resets Keller; the sender waits five
 seconds for her boot and for you to click into the
@@ -68,16 +72,20 @@ Examples:
 
 def parse_args(argv):
     pace_ms = 0
+    port = PORT
     rest = []
     i = 1
     while i < len(argv):
         if argv[i] == "--pace" and i + 1 < len(argv):
             pace_ms = int(argv[i + 1])
             i += 2
+        elif argv[i] == "--port" and i + 1 < len(argv):
+            port = argv[i + 1]
+            i += 2
         else:
             rest.append(argv[i])
             i += 1
-    return pace_ms, rest
+    return pace_ms, port, rest
 
 
 def load_payload(rest):
@@ -94,14 +102,14 @@ def main(argv):
     if len(argv) < 2 or "--help" in argv or "-h" in argv:
         print(USAGE)
         return 0
-    pace_ms, rest = parse_args(argv)
+    pace_ms, port, rest = parse_args(argv)
     data = load_payload(rest)
     if data is None:
         print('usage: pipe_send.py "the string" | --file path [--pace MS]',
               file=sys.stderr)
         print("try --help for the full usage message", file=sys.stderr)
         return 2
-    f = os.open(PORT, os.O_RDWR)
+    f = os.open(port, os.O_RDWR)
     try:
         tty.setraw(f)
         time.sleep(BOOT_WAIT_S)
